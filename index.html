@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Search Game</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --accent: #43D39E;
+            --yellow: #FFD166;
+            --bg: #F0F4FF;
+            --card: #FFFFFF;
+            --text: #2D3047;
+            --muted: #8B90A0;
+            --border: #E2E8FF;
+            --shadow: 0 4px 24px rgba(108, 99, 255, 0.10);
+            --found-color: #43D39E;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(108, 99, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 90% 80%, rgba(255, 101, 132, 0.08) 0%, transparent 50%);
+        }
+
+        /* ====== HEADER ====== */
+        header {
+            background: var(--card);
+            box-shadow: 0 2px 12px rgba(108, 99, 255, 0.10);
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-badge span {
+            color: var(--text);
+        }
+
+        /* ====== MAIN LAYOUT ====== */
+        .app {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        /* ====== LOADING ====== */
+        #loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            gap: 18px;
+        }
+
+        .spinner {
+            width: 56px;
+            height: 56px;
+            border: 5px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            font-weight: 700;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }
+
+        /* ====== CATEGORY SELECTOR ====== */
+        #category-screen {
+            display: none;
+        }
+
+        .screen-title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+
+        .screen-sub {
+            text-align: center;
+            color: var(--muted);
+            font-size: 1rem;
+            margin-bottom: 28px;
+            font-weight: 600;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .cat-card {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 22px 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cat-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(108, 99, 255, 0.18);
+        }
+
+        .cat-icon {
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+
+        .cat-name {
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: var(--text);
+            letter-spacing: 0.5px;
+        }
+
+        .cat-count {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        /* ====== GAME SCREEN ====== */
+        #game-screen {
+            display: none;
+        }
+
+        .game-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .back-btn {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .back-btn:hover {
+            background: var(--bg);
+            border-color: var(--primary);
+        }
+
+        .game-title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            flex: 1;
+        }
+
+        .progress-text {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 0.95rem;
+        }
+
+        /* ====== GAME LAYOUT ====== */
+        .game-layout {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ====== GRID ====== */
+        .grid-wrapper {
+            background: var(--card);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 16px;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+
+        #word-grid {
+            display: grid;
+            gap: 3px;
+            touch-action: none;
+        }
+
+        .cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: clamp(0.75rem, 2.5vw, 1.1rem);
+            aspect-ratio: 1;
+            border-radius: 8px;
+            background: var(--bg);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, transform 0.1s;
+            color: var(--text);
+            border: 2px solid transparent;
+            position: relative;
+            letter-spacing: 0.5px;
+        }
+
+        .cell.selecting {
+            background: rgba(108, 99, 255, 0.18);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: scale(1.08);
+        }
+
+        .cell.found {
+            background: var(--found-color);
+            color: #fff;
+            border-color: transparent;
+            animation: pop 0.3s ease;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .cell.hint-cell {
+            background: rgba(255, 209, 102, 0.4);
+            border-color: var(--yellow);
+            animation: pulse-hint 1s ease-in-out 3;
+        }
+
+        @keyframes pulse-hint {
+
+            0%,
+            100% {
+                background: rgba(255, 209, 102, 0.3);
+            }
+
+            50% {
+                background: rgba(255, 209, 102, 0.7);
+            }
+        }
+
+        /* ====== SIDEBAR ====== */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .words-panel {
+            background: var(--card);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 16px;
+        }
+
+        .panel-title {
+            font-weight: 800;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .words-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .word-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.15s;
+            border: 2px solid transparent;
+            background: var(--bg);
+        }
+
+        .word-item:hover:not(.found-word) {
+            border-color: var(--primary);
+            background: rgba(108, 99, 255, 0.06);
+        }
+
+        .word-item.found-word {
+            text-decoration: line-through;
+            color: var(--muted);
+            background: rgba(67, 211, 158, 0.12);
+            border-color: var(--accent);
+        }
+
+        .word-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            transition: all 0.2s;
+        }
+
+        .found-word .word-check {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .hint-icon {
+            margin-left: auto;
+            font-size: 0.75rem;
+            opacity: 0.5;
+        }
+
+        .word-item:hover .hint-icon {
+            opacity: 1;
+        }
+
+        /* ====== HINT PANEL ====== */
+        .hint-panel {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 14px;
+            box-shadow: var(--shadow);
+            font-size: 0.85rem;
+        }
+
+        .hint-label {
+            font-weight: 800;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--yellow);
+            margin-bottom: 5px;
+        }
+
+        .hint-text {
+            color: var(--text);
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        /* ====== MOBILE WORD LIST (horizontal scroll) ====== */
+        .mobile-words {
+            display: none;
+            overflow-x: auto;
+            gap: 8px;
+            padding: 4px 2px 8px;
+            scrollbar-width: none;
+        }
+
+        .mobile-words::-webkit-scrollbar {
+            display: none;
+        }
+
+        .mobile-word-chip {
+            flex-shrink: 0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.82rem;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            cursor: pointer;
+            color: var(--text);
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .mobile-word-chip:hover {
+            border-color: var(--primary);
+        }
+
+        .mobile-word-chip.found-chip {
+            text-decoration: line-through;
+            color: var(--muted);
+            background: rgba(67, 211, 158, 0.12);
+            border-color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .mobile-words {
+                display: flex;
+            }
+
+            .sidebar {
+                display: none;
+            }
+        }
+
+        /* ====== WIN SCREEN ====== */
+        #win-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .win-emoji {
+            font-size: 5rem;
+            margin-bottom: 10px;
+            animation: bounce 0.6s ease infinite alternate;
+        }
+
+        @keyframes bounce {
+            from {
+                transform: translateY(0);
+            }
+
+            to {
+                transform: translateY(-14px);
+            }
+        }
+
+        .win-title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .win-msg {
+            color: var(--muted);
+            font-weight: 600;
+            margin-bottom: 28px;
+            font-size: 1rem;
+        }
+
+        .win-stats {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .win-stat {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 14px 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .win-stat-val {
+            font-family: 'Baloo 2', cursive;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .win-stat-label {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .win-btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #5a52e0);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 13px 28px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(108, 99, 255, 0.3);
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(108, 99, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--card);
+            color: var(--primary);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 13px 28px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: rgba(108, 99, 255, 0.05);
+        }
+
+        /* ====== TOAST ====== */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--text);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            z-index: 999;
+            transition: transform 0.3s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ====== TIMER ====== */
+        .timer-bar {
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--primary));
+            border-radius: 2px;
+            transition: width 1s linear;
+        }
+
+        /* ====== PROGRESS BAR ====== */
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        /* ====== SCROLLBAR ====== */
+        .words-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .words-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        /* ====== DIRECTION BADGES ====== */
+        .dir-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .dir-badge {
+            font-size: 0.72rem;
+            padding: 3px 8px;
+            background: var(--bg);
+            border-radius: 6px;
+            color: var(--muted);
+            font-weight: 700;
+            border: 1px solid var(--border);
+        }
+
+        /* selection line overlay */
+        .grid-wrapper {
+            position: relative;
+        }
+
+        #selection-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            width: 100%;
+            height: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">🔤 WordQuest</div>
+        <div class="header-stats">
+            <div class="stat-badge" id="score-badge">🏆 <span id="total-score">0</span></div>
+            <div class="stat-badge" id="timer-badge">⏱ <span id="timer-display">0:00</span></div>
+        </div>
+    </header>
+
+    <div class="app">
+        <!-- LOADING -->
+        <div id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Loading game data...</div>
+        </div>
+
+        <!-- CATEGORY SCREEN -->
+        <div id="category-screen">
+            <h1 class="screen-title">Pick a Category</h1>
+            <p class="screen-sub">Find all hidden words in the grid!</p>
+            <div class="categories-grid" id="categories-grid"></div>
+        </div>
+
+        <!-- GAME SCREEN -->
+        <div id="game-screen">
+            <div class="game-header">
+                <button class="back-btn" onclick="showCategories()">← Back</button>
+                <div class="game-title" id="game-title"></div>
+                <div class="progress-text" id="progress-text"></div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+            </div>
+
+            <!-- Mobile word chips -->
+            <div class="mobile-words" id="mobile-words"></div>
+
+            <div class="game-layout">
+                <div class="grid-wrapper" id="grid-wrapper">
+                    <div id="word-grid"></div>
+                    <canvas id="selection-overlay"></canvas>
+                </div>
+                <div class="sidebar">
+                    <div class="words-panel">
+                        <div class="panel-title">Words to Find</div>
+                        <div class="words-list" id="words-list"></div>
+                    </div>
+                    <div class="hint-panel" id="hint-panel" style="display:none">
+                        <div class="hint-label">💡 Hint</div>
+                        <div class="hint-text" id="hint-text"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIN SCREEN -->
+        <div id="win-screen">
+            <div class="win-emoji">🎉</div>
+            <div class="win-title">Excellent!</div>
+            <div class="win-msg">You found all the words!</div>
+            <div class="win-stats">
+                <div class="win-stat">
+                    <div class="win-stat-val" id="win-time">0:00</div>
+                    <div class="win-stat-label">Time</div>
+                </div>
+                <div class="win-stat">
+                    <div class="win-stat-val" id="win-words">0</div>
+                    <div class="win-stat-label">Words Found</div>
+                </div>
+                <div class="win-stat">
+                    <div class="win-stat-val" id="win-score">0</div>
+                    <div class="win-stat-label">Score</div>
+                </div>
+            </div>
+            <div class="win-btns">
+                <button class="btn-primary" onclick="showCategories()">Play Again</button>
+                <button class="btn-secondary" onclick="nextCategory()">Next Category</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_URL = "https://word-search-api.codeswithchandan.com/api/game-data";
+        const API_KEY = "ChandanRajWordSearchSecret2026";
+
+        const CAT_ICONS = {
+            "ANIMALS": "🐾",
+            "FRUITS": "🍎",
+            "TECH BRANDS": "💻",
+            "CRICKET STARS": "🏏",
+            "BOLLYWOOD": "🎬",
+            "SUPERHEROES": "🦸",
+            "COUNTRIES": "🌍",
+        };
+
+        const GRID_SIZE = 15;
+        const DIRECTIONS = [
+            [0, 1], [1, 0], [0, -1], [-1, 0],
+            [1, 1], [1, -1], [-1, 1], [-1, -1]
+        ];
+
+        let allCategories = [];
+        let currentCategory = null;
+        let currentCategoryIndex = 0;
+        let grid = [];
+        let wordPlacements = {};
+        let foundWords = new Set();
+        let selecting = false;
+        let selectStart = null;
+        let selectCells = [];
+        let timerInterval = null;
+        let seconds = 0;
+        let score = 0;
+        let hintTimeout = null;
+
+        // ===== FETCH DATA =====
+        async function fetchData() {
+            try {
+                const res = await fetch(API_URL, { headers: { "x-api-key": API_KEY } });
+                const json = await res.json();
+                allCategories = json.data || [];
+                showCategories();
+            } catch (e) {
+                document.getElementById('loading').innerHTML = `<div style="color:#FF6584;font-weight:700;text-align:center">Failed to load. Please refresh.</div>`;
+            }
+        }
+
+        // ===== SHOW CATEGORIES =====
+        function showCategories() {
+            hide('loading'); hide('game-screen'); hide('win-screen');
+            show('category-screen');
+            stopTimer();
+            const grid = document.getElementById('categories-grid');
+            grid.innerHTML = '';
+            allCategories.forEach((cat, i) => {
+                const el = document.createElement('div');
+                el.className = 'cat-card';
+                el.innerHTML = `
+      <div class="cat-icon">${CAT_ICONS[cat.name] || '📝'}</div>
+      <div class="cat-name">${cat.name}</div>
+      <div class="cat-count">${cat.words.length} words</div>
+    `;
+                el.onclick = () => startGame(cat, i);
+                grid.appendChild(el);
+            });
+        }
+
+        // ===== START GAME =====
+        function startGame(cat, idx) {
+            currentCategory = cat;
+            currentCategoryIndex = idx;
+            foundWords = new Set();
+            seconds = 0;
+            score = 0;
+            updateScoreBadge();
+            wordPlacements = {};
+
+            hide('category-screen'); hide('loading'); hide('win-screen');
+            show('game-screen');
+
+            document.getElementById('game-title').textContent = `${CAT_ICONS[cat.name] || ''} ${cat.name}`;
+            document.getElementById('hint-panel').style.display = 'none';
+
+            // pick up to 10 words for playability
+            const wordsToUse = shuffle([...cat.words]).slice(0, Math.min(10, cat.words.length));
+
+            buildGrid(wordsToUse);
+            renderGrid();
+            renderWordList(wordsToUse);
+            renderMobileWords(wordsToUse);
+            updateProgress(wordsToUse.length);
+            startTimer();
+        }
+
+        // ===== GRID BUILDING =====
+        function buildGrid(words) {
+            grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(''));
+
+            const sorted = [...words].sort((a, b) => b.word.length - a.word.length);
+            for (const w of sorted) {
+                placeWord(w.word);
+            }
+            // fill blanks
+            const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            for (let r = 0; r < GRID_SIZE; r++) for (let c = 0; c < GRID_SIZE; c++) {
+                if (!grid[r][c]) grid[r][c] = alpha[Math.floor(Math.random() * 26)];
+            }
+        }
+
+        function placeWord(word) {
+            for (let attempts = 0; attempts < 200; attempts++) {
+                const dir = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+                const [dr, dc] = dir;
+                let maxR = GRID_SIZE - 1, maxC = GRID_SIZE - 1;
+                if (dr > 0) maxR = GRID_SIZE - word.length;
+                if (dr < 0) maxR = GRID_SIZE - 1;
+                if (dc > 0) maxC = GRID_SIZE - word.length;
+                if (dc < 0) maxC = GRID_SIZE - 1;
+                const minR = dr < 0 ? word.length - 1 : 0;
+                const minC = dc < 0 ? word.length - 1 : 0;
+                if (maxR < minR || maxC < minC) continue;
+                const r = minR + Math.floor(Math.random() * (maxR - minR + 1));
+                const c = minC + Math.floor(Math.random() * (maxC - minC + 1));
+                // check
+                let ok = true;
+                const cells = [];
+                for (let i = 0; i < word.length; i++) {
+                    const nr = r + dr * i, nc = c + dc * i;
+                    if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) { ok = false; break; }
+                    if (grid[nr][nc] && grid[nr][nc] !== word[i]) { ok = false; break; }
+                    cells.push([nr, nc]);
+                }
+                if (ok) {
+                    for (let i = 0; i < word.length; i++) grid[cells[i][0]][cells[i][1]] = word[i];
+                    wordPlacements[word] = cells;
+                    return;
+                }
+            }
+        }
+
+        // ===== RENDER GRID =====
+        function renderGrid() {
+            const el = document.getElementById('word-grid');
+            el.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 1fr)`;
+            el.innerHTML = '';
+            for (let r = 0; r < GRID_SIZE; r++) for (let c = 0; c < GRID_SIZE; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.textContent = grid[r][c];
+                cell.dataset.r = r;
+                cell.dataset.c = c;
+                el.appendChild(cell);
+            }
+            setupGridEvents();
+        }
+
+        // ===== GRID EVENTS =====
+        function getCell(r, c) {
+            return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+        }
+
+        function setupGridEvents() {
+            const el = document.getElementById('word-grid');
+
+            const start = (r, c) => {
+                selecting = true;
+                selectStart = [r, c];
+                selectCells = [];
+                highlightSelect([]);
+            };
+            const move = (r, c) => {
+                if (!selecting) return;
+                const line = getCellsInLine(selectStart, [r, c]);
+                selectCells = line;
+                highlightSelect(line);
+            };
+            const end = () => {
+                if (!selecting) return;
+                selecting = false;
+                checkWord(selectCells);
+                highlightSelect([]);
+                selectCells = [];
+            };
+
+            el.addEventListener('mousedown', e => {
+                const cell = e.target.closest('.cell');
+                if (cell) start(+cell.dataset.r, +cell.dataset.c);
+            });
+            el.addEventListener('mouseover', e => {
+                if (!selecting) return;
+                const cell = e.target.closest('.cell');
+                if (cell) move(+cell.dataset.r, +cell.dataset.c);
+            });
+            el.addEventListener('mouseup', end);
+
+            // Touch
+            el.addEventListener('touchstart', e => {
+                e.preventDefault();
+                const t = e.touches[0];
+                const cell = document.elementFromPoint(t.clientX, t.clientY)?.closest('.cell');
+                if (cell) start(+cell.dataset.r, +cell.dataset.c);
+            }, { passive: false });
+            el.addEventListener('touchmove', e => {
+                e.preventDefault();
+                const t = e.touches[0];
+                const cell = document.elementFromPoint(t.clientX, t.clientY)?.closest('.cell');
+                if (cell) move(+cell.dataset.r, +cell.dataset.c);
+            }, { passive: false });
+            el.addEventListener('touchend', end);
+        }
+
+        function getCellsInLine(start, end) {
+            const [r1, c1] = start, [r2, c2] = end;
+            const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
+            const len = Math.max(Math.abs(r2 - r1), Math.abs(c2 - c1));
+            // only allow straight + diagonal
+            if (r1 !== r2 && c1 !== c2 && Math.abs(r2 - r1) !== Math.abs(c2 - c1)) {
+                // snap to closest axis
+                if (Math.abs(r2 - r1) >= Math.abs(c2 - c1)) {
+                    const cells = [];
+                    for (let i = 0; i <= Math.abs(r2 - r1); i++) cells.push([r1 + Math.sign(r2 - r1) * i, c1]);
+                    return cells;
+                } else {
+                    const cells = [];
+                    for (let i = 0; i <= Math.abs(c2 - c1); i++) cells.push([r1, c1 + Math.sign(c2 - c1) * i]);
+                    return cells;
+                }
+            }
+            const cells = [];
+            for (let i = 0; i <= len; i++) cells.push([r1 + dr * i, c1 + dc * i]);
+            return cells;
+        }
+
+        function highlightSelect(cells) {
+            document.querySelectorAll('.cell.selecting').forEach(c => c.classList.remove('selecting'));
+            cells.forEach(([r, c]) => getCell(r, c)?.classList.add('selecting'));
+        }
+
+        // ===== CHECK WORD =====
+        function checkWord(cells) {
+            if (cells.length < 2) return;
+            const forward = cells.map(([r, c]) => grid[r][c]).join('');
+            const backward = forward.split('').reverse().join('');
+            for (const [word, placement] of Object.entries(wordPlacements)) {
+                if ((forward === word || backward === word) && !foundWords.has(word)) {
+                    // verify exact cells
+                    const pStr = placement.map(([r, c]) => `${r},${c}`).join('|');
+                    const sStr = cells.map(([r, c]) => `${r},${c}`).join('|');
+                    const sStrR = [...cells].reverse().map(([r, c]) => `${r},${c}`).join('|');
+                    if (pStr === sStr || pStr === sStrR) {
+                        foundWord(word, placement);
+                        return;
+                    }
+                }
+            }
+        }
+
+        function foundWord(word, placement) {
+            foundWords.add(word);
+            placement.forEach(([r, c]) => {
+                const cell = getCell(r, c);
+                cell?.classList.remove('selecting');
+                cell?.classList.add('found');
+            });
+
+            // update word list
+            document.querySelectorAll('.word-item').forEach(el => {
+                if (el.dataset.word === word) {
+                    el.classList.add('found-word');
+                    el.querySelector('.word-check').textContent = '✓';
+                }
+            });
+            document.querySelectorAll('.mobile-word-chip').forEach(el => {
+                if (el.dataset.word === word) el.classList.add('found-chip');
+            });
+
+            score += word.length * 10;
+            updateScoreBadge();
+            showToast(`✅ ${word} found! +${word.length * 10} pts`);
+
+            const wordsInGame = Object.keys(wordPlacements).length;
+            updateProgress(wordsInGame);
+
+            if (foundWords.size === wordsInGame) {
+                setTimeout(showWin, 600);
+            }
+        }
+
+        // ===== WORD LIST =====
+        function renderWordList(words) {
+            const el = document.getElementById('words-list');
+            el.innerHTML = '';
+            words.forEach(w => {
+                const item = document.createElement('div');
+                item.className = 'word-item';
+                item.dataset.word = w.word;
+                item.innerHTML = `
+      <div class="word-check"></div>
+      <span>${w.word}</span>
+      <span class="hint-icon">💡</span>
+    `;
+                item.onclick = () => showHint(w);
+                el.appendChild(item);
+            });
+        }
+
+        function renderMobileWords(words) {
+            const el = document.getElementById('mobile-words');
+            el.innerHTML = '';
+            words.forEach(w => {
+                const chip = document.createElement('div');
+                chip.className = 'mobile-word-chip';
+                chip.dataset.word = w.word;
+                chip.textContent = w.word;
+                chip.onclick = () => showHint(w);
+                el.appendChild(chip);
+            });
+        }
+
+        function showHint(wordObj) {
+            const panel = document.getElementById('hint-panel');
+            document.getElementById('hint-text').textContent = wordObj.hint;
+            panel.style.display = 'block';
+
+            // highlight cells if not found
+            if (!foundWords.has(wordObj.word) && wordPlacements[wordObj.word]) {
+                wordPlacements[wordObj.word].forEach(([r, c]) => {
+                    const cell = getCell(r, c);
+                    cell?.classList.add('hint-cell');
+                    setTimeout(() => cell?.classList.remove('hint-cell'), 3000);
+                });
+            }
+
+            clearTimeout(hintTimeout);
+            hintTimeout = setTimeout(() => panel.style.display = 'none', 4000);
+            showToast(`💡 ${wordObj.hint}`);
+        }
+
+        // ===== PROGRESS =====
+        function updateProgress(total) {
+            const found = foundWords.size;
+            document.getElementById('progress-text').textContent = `${found}/${total}`;
+            document.getElementById('progress-fill').style.width = `${(found / total) * 100}%`;
+        }
+
+        // ===== TIMER =====
+        function startTimer() {
+            stopTimer();
+            seconds = 0;
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                seconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+        function stopTimer() { clearInterval(timerInterval); timerInterval = null; }
+        function updateTimerDisplay() {
+            const m = Math.floor(seconds / 60), s = seconds % 60;
+            document.getElementById('timer-display').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+        }
+
+        // ===== WIN =====
+        function showWin() {
+            stopTimer();
+            hide('game-screen');
+            show('win-screen');
+            const m = Math.floor(seconds / 60), s = seconds % 60;
+            document.getElementById('win-time').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+            document.getElementById('win-words').textContent = foundWords.size;
+            document.getElementById('win-score').textContent = score;
+        }
+        function nextCategory() {
+            const next = allCategories[(currentCategoryIndex + 1) % allCategories.length];
+            startGame(next, (currentCategoryIndex + 1) % allCategories.length);
+        }
+
+        // ===== SCORE =====
+        function updateScoreBadge() {
+            document.getElementById('total-score').textContent = score;
+        }
+
+        // ===== TOAST =====
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+        }
+
+        // ===== UTILS =====
+        function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+        function show(id) {
+            document.getElementById(id).style.display = 'block';
+        }
+        function hide(id) { document.getElementById(id).style.display = 'none'; }
+
+        // ===== INIT =====
+        fetchData();
+    </script>
+</body>
+
+</html>
